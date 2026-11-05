@@ -242,6 +242,31 @@
   multi-screen framework, the peer viewer, and mDNS.
 - `org.tizen.tv.factory-service` still stays. `comss` requires it.
 
+## 2026-11-05
+
+- **"Exploit overridden, no cold restart" — root cause: the TV DID cold
+  boot, on 2026-11-04 22:44 CST, ~11 days after the 2026-10-25 session.
+  Evidence (live, over archive-root): `/proc/uptime` 67882 s (~18.9 h),
+  and `/run/systemd/system/default.target.done` stamped
+  `2026-11-04 22:44:00` — that file only appears at a fresh systemd boot.
+  The user's Samsung "privacy notice" at about that time fits a
+  cloud-pushed restart/policy nudge (Samsung can reboot the set
+  server-side); nothing on the TV was "overridden" — `/run` is a tmpfs,
+  the reboot wiped the runtime masks, and every masked service came
+  back running (verified pre-apply: `adagent-service disabled/active`,
+  `scs-agent enabled/active`).
+- Note: `swu-auto-upgrade` was masked, so a *local* firmware auto-update
+  is unlikely; a remote/cloud restart is the probable trigger. Dev Mode
+  and sdbd survived (SDB reachable, root acquire worked first try).
+- **Fixed by re-running the one-shot** (`scripts/inspect-tv.py` → same
+  mask loop + HOLD + `id` as `launch.bat`): all 64 masks reapplied
+  (`masked-runtime`), Discover/Apps DB clears + bind mounts + apps
+  watcher re-established, `uid=0`, RAM available back to ~389 MB.
+  Guardrail held: `system files unchanged: yes`, `staging cleaned: yes`.
+- Ops note: the Windows clone at `C:\Users\decog\s90d-root` had drifted
+  (missing `controller/`, `daemon-cmd.bat`); re-synced from WSL before
+  running. `tools/` downloads (sdb, uv, payloads) survived.
+
 ### One shot, no Home remap — 2026-10-25
 
 - The Home key is not remapped. It opens Smart Hub. The Windows daemon that
