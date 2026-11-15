@@ -1,6 +1,8 @@
 version = 1
-# sdb path: set for your host. (Example value for this setup.)
-sdb = "C:/Users/decog/s90d-root/tools/tizen-sdb/sdb.exe"
+# sdb path for the (dormant) daemon: from Windows this repo is reached
+# through a pushd-mapped wsl.localhost drive whose letter varies, so the
+# bats pass --sdb explicitly. Adjust if you ever start the daemon.
+sdb = "Z:/tools/tizen-sdb/sdb.exe"
 
 # S90D sdbd clogs if injections retry while a /dev/tcp callback is still
 # hanging (~2 min). Keep these slower than the default 1/2/5/10/20s.

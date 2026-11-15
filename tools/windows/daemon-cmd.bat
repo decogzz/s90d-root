@@ -5,6 +5,9 @@ if not exist "%ROOT%\controller\pyproject.toml" for %%I in ("%~dp0..") do set "R
 set "PYTHONUTF8=1"
 set "PYTHONIOENCODING=utf-8"
 set "PATH=%PATH%;C:\Program Files\Git\usr\bin"
+rem Windows-side virtualenv lives outside the repo (controller\.venv is the WSL one).
+if not defined LOCALAPPDATA set "LOCALAPPDATA=%USERPROFILE%\AppData\Local"
+set "UV_PROJECT_ENVIRONMENT=%LOCALAPPDATA%\s90d-controller-venv"
 set "SAMSUNG_TV_ROOT_CONFIG=%ROOT%\config.toml"
 set "SAMSUNG_TV_ROOT_COMMON_PAYLOAD_DIRECTORY=%ROOT%\tools\payloads\common"
 set "SDB=%ROOT%\tools\tizen-sdb\sdb.exe"

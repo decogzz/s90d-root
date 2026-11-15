@@ -267,6 +267,7 @@
   (missing `controller/`, `daemon-cmd.bat`); re-synced from WSL before
   running. `tools/` downloads (sdb, uv, payloads) survived.
 
+
 ### One shot, no Home remap — 2026-10-25
 
 - The Home key is not remapped. It opens Smart Hub. The Windows daemon that
@@ -274,3 +275,45 @@
 - `launch.bat` takes root, applies the debloat list, and exits. It does not
   leave a process running on Windows. A TV cold boot clears the masks;
   run `launch.bat` again after one.
+
+## 2026-11-15
+
+### One folder, run from the WSL share
+
+- **Single clone.** The repo now lives only in WSL
+  (`/root/projects/s90d-root`, reached from Windows as
+  `\\wsl.localhost\Ubuntu\root\projects\s90d-root`). The Windows copy at
+  `C:\Users\decog\s90d-root` was deleted: its `config.toml` was
+  byte-identical to this one, its `logs\` and the `inspect-lite` /
+  `inspect-net` / `inspect-tv.bat` diagnostics were salvaged into this
+  clone first, and it held no unique commits. The Startup folder had no
+  s90d entries left.
+- **How it runs from the share:** everything `launch.bat` drives is a
+  Windows binary (`uv.exe`, `sdb.exe`, the payloads); the share only
+  stores them, and the TV→host callback address is auto-detected from the
+  route to the TV (`route_callback_host`), so it stays this PC's Windows
+  NIC (192.168.50.129) as long as the process runs on Windows. `cmd`
+  cannot `cd` into a UNC path, so `launch.bat` now opens with
+  `pushd "%~dp0"`, which maps a drive letter (Z: during the test).
+  Running from inside WSL stays unsupported (NAT).
+- **venv split.** `controller\.venv` in the repo is the WSL/Linux one.
+  `launch.bat` (and every other bat that calls `uv.exe`) now sets
+  `UV_PROJECT_ENVIRONMENT=%LOCALAPPDATA%\s90d-controller-venv`, so the
+  Windows virtualenv is built outside the repo and never clobbers it.
+- `scripts/debloat.py sync --win-config` is `--live-config` now: it
+  refreshes the live `config.toml` at the repo root, which is the only
+  copy. The generated `tools/windows/run-mask-apply.bat` uses
+  `%~dp0`-relative paths — the old generated one pointed at a `C:\` path
+  that existed on neither machine — and extracts the standalone root tool
+  from the release zip on first use (pre-extracted here).
+- **Live-validated from the mapped share:** `pushd` + `launch.bat` built
+  the `%LOCALAPPDATA%` venv (14 packages), acquired root first try,
+  re-applied all 64 masks + the Discover/Apps cleanup, `id` printed
+  `uid=0(owner) gid=0(root)`, `system files unchanged: yes`,
+  `staging cleaned: yes`. The run also demonstrated the stop-daemon step:
+  it killed two orphaned `python.exe` and one `samsung-tv-root.exe` left
+  by an earlier interrupted attempt.
+- **Daily recipe:** Start → `cmd` → `pushd
+  \\wsl.localhost\Ubuntu\root\projects\s90d-root` → `launch.bat`. Never
+  from WSL itself, and never by double-click (the window closes before
+  the output can be read).

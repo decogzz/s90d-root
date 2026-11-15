@@ -67,14 +67,22 @@ setting, installed apps, normal TV settings).
 On the TV, once: Smart Hub, Apps, `12345`. Turn Developer Mode on, set Host
 PC IP to this PC (`192.168.50.129` on this set), and let the TV reboot.
 
-On Windows, in Command Prompt. Git for Windows has to be installed. The TV
-calls back to the PC, so this does not work from WSL.
+On Windows, in Command Prompt. This repo lives once, in WSL
+(`/root/projects/s90d-root`); Windows runs it through a `pushd`-mapped
+`\\wsl.localhost` drive, because `cmd` cannot `cd` into a UNC path. Git for
+Windows has to be installed. The TV calls back to this PC's Windows NIC, so
+the run must be a Windows process — it does not work from inside WSL,
+whose NAT would block the callback.
 
 ```
-git clone https://github.com/decogzz/s90d-root.git
-cd s90d-root
+pushd \\wsl.localhost\Ubuntu\root\projects\s90d-root
 launch.bat
 ```
+
+The Windows-side virtualenv is built into
+`%LOCALAPPDATA%\s90d-controller-venv` (outside the repo): the repo's
+`controller\.venv` is the WSL/Linux one, and `launch.bat` keeps the two
+apart with `UV_PROJECT_ENVIRONMENT`.
 
 `launch.bat` downloads `sdb`, uv, and the controller payloads on first run,
 takes root, applies the debloat list, prints `id`, and exits. `id` should
@@ -101,7 +109,7 @@ The services disabled on the TV are defined in one place:
 
 ```
 scripts/debloat.py sync              # regenerate example toml, mask bat, this table
-scripts/debloat.py sync --win-config # ALSO refresh the LIVE C:\...\s90d-root\config.toml
+scripts/debloat.py sync --live-config # ALSO refresh the repo's live config.toml
 scripts/debloat.py list [group]      # just show the list
 ```
 
